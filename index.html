@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/*
+  VOICE: classified terminal, a portfolio that reads like a secure archive
+  IDEA: a red-phosphor operator console you browse like a file system
+  PICTURE: the framed project viewer in the centre panel
+  COLOUR and TYPE: blood-black ground, signal red, amber data, JetBrains Mono
+  LAYOUT: 3 columns (directory / viewer / stats) + status bars; stacks on small screens
+
+  ── HOW TO EDIT ─────────────────────────────────────────────
+  You shouldn't need to touch the CSS. All the text, projects, links and
+  images live in the CONFIG object at the bottom of this file
+  (search for "CONFIG"). To change colours, edit the variables just below.
+*/
+:root{
+  --bg:#120303;        /* page background */
+  --panel:#1a0505;     /* panel background */
+  --line:#3a0d0d;      /* grid + borders */
+  --red:#ff3b30;       /* main accent */
+  --red-dim:#a3261f;
+  --amber:#f5a524;     /* data / values */
+  --ink:#e8d6d3;       /* main text */
+  --mute:#8a6a66;      /* secondary text */
+  --font:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --logo:'Share Tech Mono','JetBrains Mono',monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 var(--font);overflow-x:clip;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:50px 50px;background-position:-1px -1px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+
+/* ── shell ── */
+.app{display:grid;grid-template-rows:62px 1fr 38px;height:100vh;min-height:640px}
+.top,.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 25px;background:rgba(18,3,3,.92);border-bottom:1px solid var(--line)}
+.foot{border-bottom:0;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+.logo{font:22px var(--logo);color:var(--red);letter-spacing:.12em;text-shadow:0 0 12px rgba(255,59,48,.45)}
+.status{display:flex;gap:24px;align-items:center;font-size:13px}
+.status .dot{color:var(--red);animation:blink 1.4s steps(2) infinite}
+.amber{color:var(--amber)}
+.main{display:grid;grid-template-columns:350px minmax(0,1fr) 400px;overflow:hidden}
+.col{padding:30px 25px;overflow-y:auto;border-right:1px solid var(--line)}
+.col:last-child{border-right:0;display:flex;flex-direction:column}
+h3{margin:0 0 22px;font-size:13px;font-weight:700;color:var(--red);letter-spacing:.04em;display:flex;align-items:center;gap:12px}
+h3::before{content:"";width:10px;height:10px;background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* ── directory ── */
+.dir{display:flex;flex-direction:column;gap:2px;margin-bottom:44px}
+.dir a{padding:10px 4px;color:var(--mute);border:1px solid transparent;border-radius:3px;transition:color .15s}
+.dir a:hover{color:var(--ink)}
+.dir a.on{color:var(--red);border-color:var(--ink);background:rgba(255,59,48,.04)}
+.box{border:1px solid var(--line);background:rgba(26,5,5,.85);padding:16px 15px 20px;margin-bottom:36px}
+.meter{margin-bottom:14px}
+.meter div:first-child{display:flex;justify-content:space-between;margin-bottom:8px}
+.meter i{display:block;height:4px;background:#2a0a0a}
+.meter b{display:block;height:100%;background:var(--red);box-shadow:0 0 8px var(--red);transition:width .8s}
+.meter.am b{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.feed{font-size:12px;color:var(--mute);min-height:66px}
+.feed p{margin:0 0 2px}.feed p:last-child{color:var(--amber)}
+
+/* ── centre viewer ── */
+.centre{padding:50px 50px 30px;overflow-y:auto;border-right:1px solid var(--line);scrollbar-width:auto;scrollbar-color:#cfc6c4 #2a0a0a}
+.centre::-webkit-scrollbar{width:18px}
+.centre::-webkit-scrollbar-track{background:#2a0a0a}
+.centre::-webkit-scrollbar-thumb{background:repeating-linear-gradient(0deg,#d9d2d0 0 2px,#a9a09e 2px 4px)}
+.frame{position:relative;border:1px solid var(--line);background:rgba(26,5,5,.6);padding:28px 27px 26px;min-height:100%}
+.frame::before,.frame::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--red)}
+.frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ref{color:var(--mute)}.enc{color:var(--red)}
+.title{font-size:clamp(34px,4.4vw,64px);font-weight:800;line-height:1.05;margin:22px 0 14px;color:#f0e2df;letter-spacing:-.01em;overflow-wrap:anywhere;
+  text-shadow:2px 0 rgba(255,59,48,.35),-2px 0 rgba(245,165,36,.15)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tag{font-size:11px;color:var(--mute);background:#2e0b0b;padding:3px 8px}
+.preview{position:relative;width:100%;aspect-ratio:16/6.2;min-height:200px;border:1px solid #5a1a1a;background:#1c0303;overflow:hidden}
+.preview img{width:100%;height:100%;object-fit:cover;filter:sepia(1) hue-rotate(-40deg) saturate(2.2) brightness(.75)}
+.preview .ph{position:absolute;inset:0}
+.preview .lbl{position:absolute;left:10px;top:8px;color:var(--mute);font-weight:700}
+.preview .mode{position:absolute;right:14px;bottom:12px;font-size:10px;color:var(--amber)}
+.preview .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;color:var(--red);font-size:18px;opacity:.55;transition:opacity .2s}
+.preview .nav:hover{opacity:1}.preview .prev{left:4px}.preview .next{right:4px}
+.desc{color:var(--mute);margin:18px 0 0;max-width:70ch;font-size:13px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:26px 0 20px;padding-top:24px;border-top:1px solid var(--line)}
+.meta div{display:flex;justify-content:space-between;gap:8px}
+.meta span:first-child{color:var(--mute)}
+.meta span:last-child{color:var(--amber);text-align:right}
+.meta .st{color:var(--red)!important}
+.cta{display:block;width:100%;text-align:left;border:1px solid var(--ink);padding:11px 16px;color:var(--red);transition:background .2s,color .2s}
+.cta:hover{background:var(--red);color:var(--bg)}
+.count{display:flex;justify-content:flex-end;align-items:center;gap:10px;color:var(--mute);font-size:12px;margin-top:12px}
+.count b{color:var(--amber);font-weight:500}
+.arrow{width:44px;height:44px;display:grid;place-items:center;font-size:18px;color:var(--red);border:1px solid var(--line);background:rgba(255,59,48,.04);transition:border-color .15s,background .15s,color .15s,transform .1s}
+.arrow:hover{border-color:var(--red);background:var(--red);color:var(--bg)}
+.arrow:active{transform:scale(.92)}
+
+/* list views */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:22px}
+.card{border:1px solid var(--line);background:#1c0404;padding:16px;text-align:left;transition:border-color .2s}
+.card:hover{border-color:var(--red)}
+.card small{color:var(--mute);display:block}
+.card strong{display:block;font-size:17px;margin:6px 0 8px;color:#f0e2df}
+.card p{margin:0;color:var(--mute);font-size:12px}
+.log{border-left:1px solid var(--red-dim);margin:24px 0 0 6px;padding-left:22px}
+.log article{position:relative;margin-bottom:26px}
+.log article::before{content:"";position:absolute;left:-27px;top:5px;width:9px;height:9px;background:var(--red)}
+.log small{color:var(--amber)}.log strong{display:block;font-size:15px;margin:3px 0}
+.log p{margin:0;color:var(--mute)}
+.contact p{color:var(--mute);max-width:60ch}
+.contact .big{font-size:clamp(18px,2.2vw,26px);color:var(--amber);overflow-wrap:anywhere}
+
+/* ── right column ── */
+.stats{border:1px dashed var(--amber);padding:14px 15px;margin-bottom:34px;line-height:1.8}
+.person{display:flex;gap:20px;margin-bottom:34px}
+.avatar{flex:none;width:100px;height:100px;border:1px solid var(--red);box-shadow:0 0 14px rgba(255,59,48,.3);overflow:hidden;background:#2a0808;display:grid;place-items:center;font:700 30px var(--font);color:var(--red)}
+.avatar img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(1) hue-rotate(-40deg) saturate(3) brightness(.7)}
+.person strong{color:var(--red);display:block;margin-bottom:6px}
+.person small{color:var(--mute);font-size:11px;line-height:1.3;display:block}
+.links{display:flex;flex-direction:column;gap:20px;margin-top:20px}
+.links a{border:1px solid var(--line);padding:11px 16px;color:var(--red);transition:border-color .2s,background .2s}
+.links a:hover{border-color:var(--red);background:rgba(255,59,48,.06)}
+.notice{margin-top:auto;padding-top:30px;font-size:10px;color:#4e2522;line-height:1.5}
+.bars{display:inline-flex;gap:1px;vertical-align:middle;margin:0 8px}
+.bars i{width:5px;height:12px;background:var(--mute)}.bars i.off{background:#3a1512}
+
+@keyframes blink{50%{opacity:.2}}
+@keyframes flick{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.6}94%{opacity:1}}
+.title{animation:flick 6s infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── smaller screens ── */
+/* ── screen sizes ──
+   >1280  : 3 columns (as designed)
+   1181–1280 : 3 slimmer columns
+   1001–1180 : 2 columns – menu + profile on the left, work on the right
+   ≤1000  : one column, sticky swipeable category bar (tablets, phones)
+   ≤600   : phone spacing */
+@media (max-width:1280px){.main{grid-template-columns:270px minmax(0,1fr) 310px}.centre{padding:36px 28px}}
+@media (max-width:1180px) and (min-width:1001px){
+  .main{grid-template-columns:260px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .main>.col:first-child{grid-column:1;grid-row:1;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .main>.col:first-child .boxes{display:none}
+  .main>.col:first-child .dir{margin-bottom:10px}
+  .main>.col:last-child{grid-column:1;grid-row:2;border-right:1px solid var(--line)}
+  .centre{grid-column:2;grid-row:1/3}
+  .person{flex-direction:column;gap:12px}
+}
+@media (max-width:1000px){
+  .app{height:auto;min-height:100vh;grid-template-rows:auto auto auto}
+  .main{display:block;overflow:visible}
+  .col,.centre{border-right:0;overflow:visible}
+  /* category menu becomes a sticky bar you can swipe sideways */
+  .main>.col:first-child{position:sticky;top:0;z-index:20;padding:0;background:rgba(18,3,3,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+  .main>.col:first-child h3,.main>.col:first-child .boxes{display:none}
+  .dir{flex-direction:row;gap:8px;margin:0;padding:10px 16px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+  .dir::-webkit-scrollbar{display:none}
+  .dir a{flex:none;white-space:nowrap;padding:0 14px;min-height:42px;display:flex;align-items:center;border:1px solid var(--line);scroll-snap-align:start}
+  .dir a.on{border-color:var(--red)}
+  .centre{padding:24px 20px 30px;border-bottom:1px solid var(--line)}
+  .main>.col:last-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 32px;align-items:start;padding:30px 20px}
+  .main>.col:last-child .blk{margin-bottom:28px}
+  .main>.col:last-child .stats,.main>.col:last-child .person{margin-bottom:0}
+  .links{margin-top:0;gap:12px}
+  .notice{grid-column:1/-1;margin-top:0}
+  .top{padding:14px 18px;gap:8px}.foot{flex-wrap:wrap;padding:10px 18px;gap:6px 16px}
+  .frame{min-height:0}
+}
+@media (max-width:600px){
+  .centre{padding:16px 10px 24px}.frame{padding:18px 14px}
+  .frame::before,.frame::after{width:10px;height:10px}
+  .title{font-size:clamp(28px,9vw,40px);margin:16px 0 12px}
+  .meta{grid-template-columns:1fr;gap:8px}
+  .logo{font-size:16px;letter-spacing:.06em}
+  .status{gap:10px;font-size:11px}.status>span:first-child{display:none}
+  .preview{min-height:0;aspect-ratio:16/10}
+  .preview .nav{width:40px;height:40px;opacity:.8;background:rgba(18,3,3,.55)}
+  .count{justify-content:space-between}
+  .cta{padding:13px 14px;font-size:12px}
+  .back{min-height:44px}
+  .actions .cta{width:100%;text-align:center}
+  .pager{flex-direction:column}.pager button{max-width:none;min-height:44px}.pager button:last-child{text-align:left}
+  .gallery{gap:24px}.shot img{max-height:none}
+  .split{gap:22px}
+  .main>.col:last-child{padding:26px 16px}
+  .person{gap:14px}.avatar{width:84px;height:84px}
+  .foot .hide-sm{display:none}
+  .boot .inner{width:88%}
+}
+
+
+/* ── file-opening animation ── */
+.boot{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(18,3,3,.94);animation:fadein .15s ease-out}
+.boot .inner{width:min(380px,84%);text-align:left}
+.boot svg{display:block;width:84px;height:68px;margin:0 auto 18px;overflow:visible}
+.boot .lid,.boot .doc{transform-box:fill-box}
+.boot .lid{transform-origin:50% 100%;animation:lidOpen .45s .1s cubic-bezier(.3,1.3,.5,1) forwards}
+.boot .doc{animation:docOut .5s .4s cubic-bezier(.2,.9,.3,1) forwards}
+.boot .doc .scan{animation:docScan .9s .5s linear infinite}
+.boot .hd{color:var(--red);font-weight:700;margin-bottom:10px}
+.boot .bar{height:4px;background:#2a0a0a;margin-bottom:12px}
+.boot .bar b{display:block;height:100%;width:0;background:var(--amber);box-shadow:0 0 8px var(--amber);transition:width 1s linear}
+.boot .lines{font-size:11px;color:var(--mute);min-height:66px}
+.boot .lines p{margin:0}.boot .lines p:last-child{color:var(--amber)}
+@keyframes fadein{from{opacity:0}}
+/* front of the folder hinges at its bottom edge and drops forward, so the top opens */
+@keyframes lidOpen{to{transform:skewX(-14deg) scaleY(.5)}}
+@keyframes docOut{to{transform:translateY(-24px)}}
+@keyframes docScan{from{transform:translateY(0)}to{transform:translateY(38px)}}
+/* closing: the same thing played backwards */
+.boot.shut{animation:none}
+.boot.shut .lid{transform:skewX(-14deg) scaleY(.5);animation:lidShut .35s .42s ease-in forwards}
+.boot.shut .doc{transform:translateY(-24px);animation:docIn .4s .05s ease-in forwards}
+.boot.shut .bar b{width:100%;transition:width .75s linear}
+@keyframes lidShut{to{transform:none}}
+@keyframes docIn{to{transform:none}}
+.boot.out{animation:fadeout .22s ease-in forwards}
+@keyframes fadeout{to{opacity:0}}
+.reveal{animation:reveal .5s steps(10) both}
+@keyframes reveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* ── switching animations ── */
+/* category change: panel powers up with a scan line sweeping down */
+.anim-cat{animation:catIn .42s ease-out both}
+@keyframes catIn{0%{opacity:0;transform:translateY(10px);filter:brightness(2.2)}55%{opacity:1}100%{transform:none;filter:none}}
+.sweep{position:absolute;left:0;right:0;top:0;height:2px;z-index:4;pointer-events:none;background:var(--red);box-shadow:0 0 14px 3px rgba(255,59,48,.6);animation:sweep .5s ease-in forwards}
+@keyframes sweep{to{top:100%;opacity:0}}
+/* next / previous file: content slides in from the side it came from */
+.anim-next :is(.title,.tags,.desc,.meta,.split),
+.anim-prev :is(.title,.tags,.desc,.meta,.split){animation:slideIn .34s cubic-bezier(.2,.8,.3,1) both}
+.anim-prev :is(.title,.tags,.desc,.meta,.split){--from:-28px}
+/* the preview itself wipes in from the side, with a red scan bar leading the edge */
+.anim-next .preview{animation:wipeNext .42s steps(9) both}
+.anim-prev .preview{animation:wipePrev .42s steps(9) both}
+@keyframes wipeNext{from{clip-path:inset(0 0 0 100%);filter:brightness(1.8)}to{clip-path:inset(0);filter:none}}
+@keyframes wipePrev{from{clip-path:inset(0 100% 0 0);filter:brightness(1.8)}to{clip-path:inset(0);filter:none}}
+.vsweep{position:absolute;top:0;bottom:0;width:3px;z-index:3;pointer-events:none;background:var(--red);box-shadow:0 0 16px 4px rgba(255,59,48,.55)}
+.anim-next .vsweep{left:100%;animation:vsNext .42s steps(9) forwards}
+.anim-prev .vsweep{left:0;animation:vsPrev .42s steps(9) forwards}
+@keyframes vsNext{to{left:0;opacity:0}}
+@keyframes vsPrev{to{left:100%;opacity:0}}
+.anim-next .count b,.anim-prev .count b{display:inline-block;animation:tick .3s ease-out}
+@keyframes tick{from{transform:translateY(-6px);opacity:0}}
+.anim-next .tags,.anim-prev .tags{animation-delay:.03s}
+.anim-next .preview,.anim-prev .preview{animation-delay:.06s}
+.anim-next :is(.desc,.meta,.split),.anim-prev :is(.desc,.meta,.split){animation-delay:.1s}
+@keyframes slideIn{from{opacity:0;transform:translateX(var(--from,28px))}}
+/* back to files: the full page wipes up (the opening wipe, reversed) */
+.unreveal{animation:unreveal .3s steps(8) forwards}
+@keyframes unreveal{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}
+/* menu item blinks when chosen */
+.dir a.flash{animation:dirFlash .45s steps(2) 3}
+@keyframes dirFlash{50%{background:var(--red);color:var(--bg)}}
+
+/* ── full project page ── */
+.back{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--ink);color:var(--red);transition:background .2s,color .2s}
+.back:hover{background:var(--red);color:var(--bg)}
+.crumb{color:var(--mute);margin-top:18px}
+.detail .preview{aspect-ratio:16/9}
+/* full-page pictures: whole image visible, centred, never taller than the screen */
+.gallery{display:flex;flex-direction:column;align-items:center;gap:34px;margin-top:4px}
+.shot{margin:0;width:100%;display:flex;flex-direction:column;align-items:center}
+.shot :is(img,video){display:block;max-width:100%;max-height:78vh;width:auto;height:auto;object-fit:contain;border:1px solid #5a1a1a;background:#0a0101;box-shadow:0 0 0 6px rgba(26,5,5,.8),0 0 24px rgba(255,59,48,.12)}
+.shot video{width:100%;height:auto;aspect-ratio:16/9}
+.shot figcaption{margin-top:12px;color:var(--ink);font-size:13px;text-align:center;max-width:60ch}
+.shot figcaption span{color:var(--red)}
+.figlink{margin-top:10px;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--ink);color:var(--red);font-size:12px;transition:background .2s,color .2s}
+.figlink:hover{background:var(--red);color:var(--bg)}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;margin-top:26px;padding-top:24px;border-top:1px solid var(--line)}
+.split h4{margin:0 0 10px;font-size:12px;color:var(--red)}
+.split .body{color:var(--ink);font-size:14px;line-height:1.7;margin:0}
+.spec div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.spec span:first-child{color:var(--mute)}.spec span:last-child{color:var(--amber);text-align:right}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.actions .cta{width:auto}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.pager button{color:var(--mute);text-align:left;max-width:48%}
+.pager button:last-child{text-align:right}
+.pager button:hover{color:var(--red)}
+.pager small{display:block;font-size:10px}
+.preview.click{cursor:pointer}
+@media (max-width:700px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo" id="logo"></div>
+    <div class="status"><span><span class="dot">●</span> SYSTEM_READY</span><span class="amber" id="clock">00:00:00:000</span></div>
+  </header>
+
+  <div class="main">
+    <aside class="col">
+      <div>
+        <h3>DIRECTORY</h3>
+        <nav class="dir" id="dir"></nav>
+      </div>
+      <div class="boxes">
+        <div class="box">
+          <h3>CORE LOAD</h3>
+          <div class="meter"><div><span>CPU_01</span><span class="enc" id="cpuv">42%</span></div><i><b id="cpu" style="width:42%"></b></i></div>
+          <div class="meter am"><div><span>MEM_01</span><span class="amber" id="memv">88%</span></div><i><b id="mem" style="width:88%"></b></i></div>
+        </div>
+        <div class="box">
+          <h3>LIVE FEED</h3>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="centre" id="view"></main>
+
+    <aside class="col">
+      <section class="blk"><h3>ARCHIVE_STATS</h3>
+      <div class="stats" id="stats"></div></section>
+      <section class="blk"><h3>PERSONNEL_DATA</h3>
+      <div class="person" id="person"></div></section>
+      <section class="blk"><h3>CONNECTIVITY</h3>
+      <div class="links" id="links"></div></section>
+      <p class="notice" id="notice"></p>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>UPTIME: <span id="uptime">000:00:00</span></span>
+    <span class="hide-sm">CONNECTION_STRENGTH: <span class="bars" id="bars"></span><span id="sig">82%</span></span>
+    <span class="hide-sm" id="os"></span>
+    <span class="enc" id="copy"></span>
+  </footer>
+</div>
+
+<script>
+/* ================================================================
+   CONFIG — EDIT EVERYTHING HERE
+   ----------------------------------------------------------------
+   • Text: just change the strings.
+   • Images: keep pictures in the "images" folder next to this file.
+     `image` is the small preview in the viewer.
+     `gallery` is the list of pictures on the full page, top to bottom,
+     each with an optional note shown underneath:
+        gallery: [ { src: "images/pic.jpg", note: "My caption" } ]
+     Add a button under a picture with link + linkLabel:
+        { src: "...", note: "...", link: "https://...", linkLabel: "WATCH_ON_TIKTOK" }
+     Videos work too (.mp4), with an optional still to show before playing:
+        { src: "images/clip.mp4", poster: "images/clip.jpg", note: "..." }
+     Leave them empty to show the animated placeholder.
+   • Add a project: copy one { ... } block, paste it where you want it
+     to appear, keep the commas between blocks, and set `category` to
+     one of the menu names exactly as written in `categories`.
+   • REF and HASH numbers are made automatically.
+   ================================================================ */
+const CONFIG = {
+  siteName: "Mario Brnjac's Portfolio",
+  footerOS: "NODE_OS: KERNEL_ARCH_V2.11",
+  copyright: "(C) 2026 MARIO BRNJAC",
+
+  person: {
+    id: "MARIO_BRNJAC",
+    role: "Designer & Producer With A Passion In Making Games, Movies, Shorts, and Graphics",
+    photo: "images/mario-brnjac.jpg",  // your headshot
+    initials: "MB"             // shown when there's no photo
+  },
+
+  // The menu on the left, top to bottom.
+  categories: ["Games", "3D Modelling", "VFX/CGI", "Graphic Design", "Video Production & Marketing"],
+
+  stats: [
+    ["EXPERIENCE_LEVEL", "L9"],
+    ["LOCATION", "Queens, New York"]
+  ],
+
+  links: [
+    { label: "GITHUB.COM/MARIOBRNJAC",       url: "https://github.com/MarioBrnjac" },
+    { label: "LINKEDIN.COM/IN/MARIO-BRNJAC", url: "https://www.linkedin.com/in/mario-brnjac-575a27341" }
+  ],
+
+  projects: [
+
+    /* ───────── GAMES ───────── */
+    { title: "One Button Warrior", category: "Games", tags: ["GAME DESIGN","UNITY","TEAM LEAD"],
+      date: "JAN-2026", client: "TEAM PROJECT", status: "PLAYABLE", software: ["Unity"],
+      image: "images/one-button-warrior-1.jpg",
+      gallery: [
+        { src: "images/one-button-warrior-1.jpg", note: "" },
+        { src: "images/one-button-warrior-2.jpg", note: "" },
+        { src: "images/one-button-warrior-3.jpg", note: "" },
+        { src: "images/one-button-warrior-4.jpg", note: "" },
+        { src: "images/one-button-warrior-5.jpg", note: "" }
+      ],
+      description: "A game project in which I led a small team to create a game using only one button as the only input available.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/one-button-warrior" } ] },
+
+    { title: "Duck Hunt Hatcy Catchy", category: "Games", tags: ["GAME DESIGN","UNITY","2D"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/duck-hunt-hatcy-catchy-1.jpg",
+      gallery: [
+        { src: "images/duck-hunt-hatcy-catchy-1.jpg", note: "" },
+        { src: "images/duck-hunt-hatcy-catchy-2.jpg", note: "" }
+      ],
+      description: "A small project where instead of playing as the hunter in Duck Hunt, you play as the dog and must catch all of the falling ducks.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/hatcycatchy" } ] },
+
+    { title: "Knight Jumper", category: "Games", tags: ["PLATFORMER","UNITY","LEVEL DESIGN"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/knight-jumper-1.jpg",
+      gallery: [
+        { src: "images/knight-jumper-1.jpg", note: "" },
+        { src: "images/knight-jumper-2.jpg", note: "" },
+        { src: "images/knight-jumper-3.jpg", note: "" }
+      ],
+      description: "A platforming adventure where a knight must climb a tower to rescue a princess, but as you climb, the knight tires and has less movement.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/knight-jumper" } ] },
+
+    { title: "Snowy Survival", category: "Games", tags: ["ENVIRONMENT","UNITY","3D"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/snowy-survival-1.jpg",
+      gallery: [
+        { src: "images/snowy-survival-1.jpg", note: "" },
+        { src: "images/snowy-survival-2.jpg", note: "" },
+        { src: "images/snowy-survival-3.jpg", note: "" }
+      ],
+      description: "A project where a prompt was given and a game environment was created around that prompt. I created a cold snow area where there are monsters watching you.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/snowy-survival" } ] },
+
+    { title: "Bunker Buddies", category: "Games", tags: ["CO-OP","PUZZLE","UNITY"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/bunker-buddies-1.jpg",
+      gallery: [
+        { src: "images/bunker-buddies-1.jpg", note: "" },
+        { src: "images/bunker-buddies-2.jpg", note: "" },
+        { src: "images/bunker-buddies-3.jpg", note: "" }
+      ],
+      description: "A co-op puzzle game where both players have to work together to escape a bunker.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/bunker-buddies" } ] },
+
+    { title: "Demon Fisher", category: "Games", tags: ["PUZZLE","STORY","UNITY"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/demon-fisher-1.jpg",
+      gallery: [
+        { src: "images/demon-fisher-1.jpg", note: "" },
+        { src: "images/demon-fisher-2.jpg", note: "" },
+        { src: "images/demon-fisher-3.jpg", note: "" }
+      ],
+      description: "A short puzzle story game where you try to escape hell to fish.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/demon-fisher" } ] },
+
+    { title: "Distant Memories", category: "Games", tags: ["STORY","UNITY","2D"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/distant-memories-1.jpg",
+      gallery: [
+        { src: "images/distant-memories-1.jpg", note: "" },
+        { src: "images/distant-memories-2.jpg", note: "" },
+        { src: "images/distant-memories-3.jpg", note: "" }
+      ],
+      description: "A short story game about a real life past memory of mine.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/distant-memories" } ] },
+
+    { title: "Myers Maze", category: "Games", tags: ["NPC AI","UNITY","3D"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/myers-maze-1.jpg",
+      gallery: [
+        { src: "images/myers-maze-1.jpg", note: "" },
+        { src: "images/myers-maze-2.jpg", note: "" }
+      ],
+      description: "A project where I was experimenting with NPC movement and created a small maze that you must escape while being chased by an enemy.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/myersmaze" } ] },
+
+    { title: "Spinning Wizards", category: "Games", tags: ["PVP","CUSTOM CONTROLLER","UNITY"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/spinning-wizards-1.jpg",
+      gallery: [
+        { src: "images/spinning-wizards-1.jpg", note: "" },
+        { src: "images/spinning-wizards-2.jpg", note: "" },
+        { src: "images/spinning-wizards-3.jpg", note: "" }
+      ],
+      description: "A PvP game where the characters are hard to control and must fight each other. This project was also used to play test a custom motion detection controller.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/controller-test" } ] },
+
+    { title: "Space Escape", category: "Games", tags: ["PLATFORMER","UNITY","2D"],
+      date: "JAN-2026", client: "PERSONAL", status: "PLAYABLE", software: ["Unity"],
+      image: "images/space-escape-1.jpg",
+      gallery: [
+        { src: "images/space-escape-1.jpg", note: "" },
+        { src: "images/space-escape-2.jpg", note: "" },
+        { src: "images/space-escape-3.jpg", note: "" }
+      ],
+      description: "A platformer where you must journey through space to get back to your spaceship.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://mariobrnjac.itch.io/space-escape" } ] },
+
+    { title: "Escape The Night", category: "Games", tags: ["GAME JAM","HORROR","UNITY"],
+      date: "JAN-2026", client: "GAME JAM (GROUP)", status: "AWARD: BEST ENVIRONMENT", software: ["Unity"],
+      image: "images/escape-the-night-1.jpg",
+      gallery: [
+        { src: "images/escape-the-night-1.jpg", note: "" },
+        { src: "images/escape-the-night-2.jpg", note: "" },
+        { src: "images/escape-the-night-3.jpg", note: "" }
+      ],
+      description: "A group project created for a game jam that won the award for best environmental design. Survive the night in a mental asylum where creatures chase after you.",
+      links: [ { label: "PLAY_ON_ITCH.IO", url: "https://gamesbyaisha.itch.io/escaping-the-night" } ] },
+
+    /* ───────── 3D MODELLING ───────── */
+    { title: "Powerhouse Gym 3D Environmental Design", category: "3D Modelling", tags: ["ENVIRONMENT","SKETCHUP","CONCEPT"],
+      date: "JUL-2025", client: "POWERHOUSE GYM", status: "DELIVERED", software: ["SketchUp"],
+      image: "images/powerhouse-1.jpg",
+      gallery: [
+        { src: "images/powerhouse-1.jpg", note: "Concept of front of merch area" },
+        { src: "images/powerhouse-2.jpg", note: "Concept of back of merch area" },
+        { src: "images/powerhouse-3.jpg", note: "Final version of front of merch area" },
+        { src: "images/powerhouse-4.jpg", note: "Final version of back of merch area" }
+      ],
+      description: "3D design mockups and concepts created in SketchUp for Powerhouse Gym to help renovate the merchandise area of the gym.",
+      links: [] },
+
+    { title: "Office Concept", category: "3D Modelling", tags: ["ARCHITECTURE","SKETCHUP","CONCEPT"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["SketchUp"],
+      image: "images/office-1.jpg",
+      gallery: [
+        { src: "images/office-1.jpg", note: "Concept of Office" },
+        { src: "images/office-2.jpg", note: "Concept of office 2" },
+        { src: "images/office-3.jpg", note: "Office Final" },
+        { src: "images/office-4.jpg", note: "Office Final 2" }
+      ],
+      description: "A concept model I created of an office space.",
+      links: [] },
+
+    { title: "Warehouse Concept Model", category: "3D Modelling", tags: ["ARCHITECTURE","SKETCHUP","CONCEPT"],
+      date: "JUL-2025", client: "SCHOOL PROJECT", status: "COMPLETE", software: ["SketchUp"],
+      image: "images/warehouse-1.jpg",
+      gallery: [
+        { src: "images/warehouse-1.jpg", note: "Outside View of Warehouse" },
+        { src: "images/warehouse-2.jpg", note: "Inside View of Warehouse" },
+        { src: "images/warehouse-3.jpg", note: "Top View of Warehouse" }
+      ],
+      description: "A concept model I created of a renovated version of a warehouse near my house for a school project.",
+      links: [] },
+
+    { title: "Transforming Chainsaw Sword", category: "3D Modelling", tags: ["PROP","WEAPON","BLENDER"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["Blender"],
+      image: "images/chainsaw-sword-1.jpg",
+      gallery: [
+        { src: "images/chainsaw-sword-1.jpg", note: "Chainsaw Sword & Its Different Forms" }
+      ],
+      description: "A 3D model of a “chainsaw sword” that can transform into three different modes.",
+      links: [] },
+
+    { title: "Swamp Tree Monster", category: "3D Modelling", tags: ["CREATURE","SCULPTING","BLENDER"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["SculptGL","Blender"],
+      image: "images/swamp-tree-monster-1.jpg",
+      gallery: [
+        { src: "images/swamp-tree-monster-1.jpg", note: "Swamp Tree Monster" },
+        { src: "images/swamp-tree-monster-wip.mp4", poster: "images/swamp-tree-monster-wip-poster.jpg", note: "Swamp Tree Monster Work in Progress" }
+      ],
+      description: "A Swamp Tree Monster that I originally created in SculptGL, then exported to Blender, added shaders to and built a scene around.",
+      links: [] },
+
+    { title: "Auto Recycling Trash Bin", category: "3D Modelling", tags: ["PRODUCT DESIGN","SKETCHUP","CONCEPT"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["SketchUp"],
+      image: "images/recycling-bin-1.jpg",
+      gallery: [
+        { src: "images/recycling-bin-1.jpg", note: "Auto Recycling Trash Bin 1" },
+        { src: "images/recycling-bin-2.jpg", note: "Auto Recycling Trash Bin 2" }
+      ],
+      description: "A concept I created of a trash bin that automatically recycles the trash thrown into it.",
+      links: [] },
+
+    { title: "Sound Jammer", category: "3D Modelling", tags: ["PROP","SCI-FI","SKETCHUP"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["SketchUp"],
+      image: "images/sound-jammer-1.jpg",
+      gallery: [
+        { src: "images/sound-jammer-1.jpg", note: "Sound Jammer Front" },
+        { src: "images/sound-jammer-2.jpg", note: "Sound Jammer Back" }
+      ],
+      description: "A concept of a “sound jammer” gun that sends out a bubble that blocks and traps sound.",
+      links: [] },
+
+    { title: "Spider Tank", category: "3D Modelling", tags: ["MECH","CONCEPT","BLENDER"],
+      date: "JUL-2025", client: "PERSONAL", status: "COMPLETE", software: ["Blender"],
+      image: "images/spider-tank-1.jpg",
+      gallery: [
+        { src: "images/spider-tank-1.jpg", note: "Spider Tank" }
+      ],
+      description: "A concept model of a mechanical “Spider Tank”.",
+      links: [] },
+
+    { title: "3030 Spin Studios Concept", category: "3D Modelling", tags: ["ARCHITECTURE","SKETCHUP","CLIENT"],
+      date: "JUL-2025", client: "3030 SPIN STUDIOS", status: "DELIVERED", software: ["SketchUp"],
+      image: "images/3030-spin-studios-1.jpg",
+      gallery: [
+        { src: "images/3030-spin-studios-1.jpg", note: "Front of 3030 Spin Studios" },
+        { src: "images/3030-spin-studios-2.jpg", note: "Front Desk Concepts" },
+        { src: "images/3030-spin-studios-3.jpg", note: "Main Sign Concepts" },
+        { src: "images/3030-spin-studios-4.jpg", note: "Floor Plan Concept" }
+      ],
+      description: "An environmental concept of the 3030 Spin Studios building I helped create for the owners. A concept of the main outside wall with the signs, front desk, and floor plans were created to help create a digital visual for the final product and building.",
+      links: [] },
+
+    { title: "Nature Skull", category: "3D Modelling", tags: ["3D MODELLING","ORGANIC","BLENDER"],
+      date: "MAR-2026", client: "PERSONAL", status: "COMPLETE", software: ["Blender"],
+      image: "images/nature-skull-1.jpg",
+      gallery: [
+        { src: "images/nature-skull-1.jpg", note: "Final render of skull with plants and dirt covering it" },
+        { src: "images/nature-skull-2.jpg", note: "Initial shape of the skull being formed" },
+        { src: "images/nature-skull-3.jpg", note: "Front side of skull" },
+        { src: "images/nature-skull-4.jpg", note: "Back side of skull" }
+      ],
+      description: "A project where I shaped a skull and added plants and vines growing on it.",
+      links: [] },
+
+    { title: "Cyborg Monster", category: "3D Modelling", tags: ["CHARACTER","CREATURE","BLENDER"],
+      date: "MAR-2026", client: "PERSONAL", status: "COMPLETE", software: ["Blender"],
+      image: "images/cyborg-monster-1.jpg",
+      gallery: [
+        { src: "images/cyborg-monster-1.jpg", note: "Side render" },
+        { src: "images/cyborg-monster-2.jpg", note: "Render of cyborg monster" },
+        { src: "images/cyborg-monster-3.jpg", note: "Front view of model" },
+        { src: "images/cyborg-monster-4.jpg", note: "Side view of model" },
+        { src: "images/cyborg-monster-5.jpg", note: "Wireframe" }
+      ],
+      description: "A quick 3D modelling project I worked on creating a cyborg monster.",
+      links: [] },
+
+    /* ───────── VFX / CGI ───────── */
+    { title: "Snake Monster", category: "VFX/CGI", tags: ["CGI","VFX"],
+      date: "MAR-2024", client: "PERSONAL", status: "COMPLETE", software: ["Blender"],
+      image: "images/snake-monster-final-render-poster.jpg",
+      gallery: [
+        { src: "images/snake-monster-1.jpg", note: "Project setup with model, background video, and shadow catcher" },
+        { src: "images/snake-monster-2.jpg", note: "Model with textures on shadow catcher" },
+        { src: "images/snake-monster-3.jpg", note: "Wireframe view" },
+        { src: "images/snake-monster-4.jpg", note: "Armature rig" },
+        { src: "images/snake-monster-5.jpg", note: "Shader view and nodes" },
+        { src: "images/snake-monster-6.jpg", note: "Compositing nodes" },
+        { src: "images/snake-monster-final-render.mp4", poster: "images/snake-monster-final-render-poster.jpg", note: "Final render" }
+      ],
+      description: "A snake alien monster model that I designed, rigged, and animated, put into a real environment with light and shadow tracking and movement.",
+      links: [] },
+
+    /* ───────── GRAPHIC DESIGN ───────── */
+    { title: "3030 Posters & Flyers", category: "Graphic Design", tags: ["PRINT","MARKETING","PHOTOSHOP"],
+      date: "FEB-2026", client: "3030 SPIN STUDIOS", status: "DELIVERED", software: ["Canva","Photoshop","InDesign","Lightroom"],
+      image: "images/3030-posters-1.jpg",
+      gallery: [
+        { src: "images/3030-posters-1.jpg", note: "" },
+        { src: "images/3030-posters-2.jpg", note: "" },
+        { src: "images/3030-posters-3.jpg", note: "" },
+        { src: "images/3030-posters-4.jpg", note: "" },
+        { src: "images/3030-posters-5.jpg", note: "" },
+        { src: "images/3030-posters-6.jpg", note: "" },
+        { src: "images/3030-posters-7.jpg", note: "" },
+        { src: "images/3030-posters-8.jpg", note: "" },
+        { src: "images/3030-posters-9.jpg", note: "" },
+        { src: "images/3030-posters-10.jpg", note: "" },
+        { src: "images/3030-posters-11.jpg", note: "" },
+        { src: "images/3030-posters-12.jpg", note: "" },
+        { src: "images/3030-posters-13.jpg", note: "" },
+        { src: "images/3030-posters-14.jpg", note: "" },
+        { src: "images/3030-posters-15.jpg", note: "" },
+        { src: "images/3030-posters-16.jpg", note: "" },
+        { src: "images/3030-posters-17.jpg", note: "" }
+      ],
+      description: "A collection of posters and flyers I designed for 3030 Spin to be used as marketing.",
+      links: [] },
+
+    { title: "3030 Spin Business Card", category: "Graphic Design", tags: ["PRINT","BRANDING","CANVA"],
+      date: "MAY-2026", client: "3030 SPIN STUDIOS", status: "DELIVERED", software: ["Canva"],
+      image: "images/3030-business-card-1.jpg",
+      gallery: [
+        { src: "images/3030-business-card-1.jpg", note: "" }
+      ],
+      description: "Business card I designed for 3030 Spin Studios.",
+      links: [] },
+
+    /* ───────── VIDEO PRODUCTION & MARKETING ───────── */
+    { title: "Social Media Video Editing", category: "Video Production & Marketing", tags: ["VIDEO EDITING","TIKTOK","400K VIEWS"],
+      date: "AUG-2026", client: "BRAND TIKTOK", status: "PUBLISHED", software: ["CapCut","Lightroom","DaVinci Resolve"],
+      image: "images/social-media-video-editing-1.jpg",
+      gallery: [
+        { src: "images/social-media-video-editing-1.jpg", note: "Brand TikTok page with videos produced and edited by me",
+          link: "https://www.tiktok.com/@powerhousegymlic3", linkLabel: "VIEW_TIKTOK_PAGE" },
+        { src: "images/social-media-video-editing-2.jpg", note: "TikTok with 239.5k views generated",
+          link: "https://www.tiktok.com/t/ZTAqhwhbf/", linkLabel: "WATCH_ON_TIKTOK" },
+        { src: "images/social-media-video-editing-3.jpg", note: "TikTok with 68k views generated",
+          link: "https://www.tiktok.com/t/ZTAqkFUqV/", linkLabel: "WATCH_ON_TIKTOK" },
+        { src: "images/social-media-video-editing-4.jpg", note: "TikTok with 130k views generated",
+          link: "https://www.tiktok.com/t/ZTAqhU9Au/", linkLabel: "WATCH_ON_TIKTOK" }
+      ],
+      description: "Brand TikTok run by me, with videos produced and edited by me that generated over 400k organic views and 80k likes.",
+      links: [] },
+
+    { title: "Student Social Media Work", category: "Video Production & Marketing", tags: ["VIDEO EDITING","SOCIAL","UNIVERSITY"],
+      date: "AUG-2026", client: "PARSONS DESIGN & TECH", status: "PUBLISHED", software: ["CapCut","Lightroom","DaVinci Resolve"],
+      image: "images/student-social-media-1.jpg",
+      gallery: [
+        { src: "images/student-social-media-1.jpg", note: "" },
+        { src: "images/student-social-media-2.jpg", note: "" },
+        { src: "images/student-social-media-3.jpg", note: "" },
+        { src: "images/student-social-media-4.jpg", note: "" }
+      ],
+      description: "A selection of posts produced and edited by me that were used and posted to official university social media accounts.",
+      links: [ { label: "VIEW_INSTAGRAM", url: "https://www.instagram.com/parsons_dt" } ] }
+  ],
+
+  feed: ["INBOUND_REQUEST", "AUTH_SUCCESS", "DECRYPTING_PORTFOLIO...", "HANDSHAKE_OK", "CACHE_WARM", "RENDER_PIPELINE_READY"],
+
+  notice: "NOTICE: All data displayed is subject to NDAs and proprietary protocol. Unauthorized replication will trigger a hardware level lockout."
+};
+/* ===================== END OF CONFIG ===================== */
+
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const C = CONFIG;
+const pad = (n, l = 2) => String(n).padStart(l, "0");
+const slug = s => String(s).toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const hashNum = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* auto REF / HASH / page id for every project */
+const perYear = {};
+C.projects.forEach(pr => {
+  const y = (pr.date.match(/\d{4}/) || ["0000"])[0];
+  perYear[y] = (perYear[y] || 0) + 1;
+  pr.ref = `${y}_${pad(perYear[y], 3)}`;
+  const h = hashNum(pr.title).toString(16).toUpperCase().padStart(8, "0");
+  pr.hash = `0x${h.slice(0, 4)}...${h.slice(5, 8)}`;
+  pr.pid = "p-" + slug(pr.title);
+  pr.cat = slug(pr.category);
+});
+const CATS = C.categories.map(name => [slug(name), name]);
+let current = 0, list = C.projects;
+
+/* static parts */
+$("logo").textContent = C.siteName;
+$("os").textContent = C.footerOS;
+$("copy").textContent = C.copyright;
+$("notice").textContent = C.notice;
+document.title = C.siteName;
+$("dir").innerHTML = CATS.map(([id, label], i) =>
+  `<a href="#${id}" data-id="${id}">[${pad(i)}] ${esc(label)}</a>`).join("");
+$("stats").innerHTML = C.stats.map(([k, v]) => `<div>${esc(k)}: ${esc(v)}</div>`).join("");
+const p = C.person;
+$("person").innerHTML = `<div class="avatar">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.id)}">` : esc(p.initials)}</div>
+  <div><strong>${esc(p.id)}</strong><small>${esc(p.role)}</small></div>`;
+$("links").innerHTML = C.links.map(l =>
+  `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join("");
+
+/* placeholder art when a project has no image */
+function placeholder(seed) {
+  let s = hashNum(seed) % 9973;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let lines = "";
+  for (let i = 0; i < 26; i++) {
+    let d = `M0 ${40 + i * 9}`;
+    for (let x = 0; x <= 1000; x += 50) d += ` L${x} ${40 + i * 9 + Math.sin(x / 120 + i * .4 + rnd()) * (18 + rnd() * 30)}`;
+    lines += `<path d="${d}" fill="none" stroke="${i % 7 ? "#5a1414" : "#ff3b30"}" stroke-width="${i % 7 ? 1 : 1.6}" opacity="${.35 + rnd() * .5}"/>`;
+  }
+  return `<svg class="ph" viewBox="0 0 1000 300" preserveAspectRatio="none">${lines}
+    <circle cx="${300 + rnd() * 400}" cy="150" r="70" fill="none" stroke="#f5a524" stroke-dasharray="3 6" opacity=".6"/></svg>`;
+}
+const art = pr => pr.image ? `<img src="${esc(pr.image)}" alt="${esc(pr.title)} preview">` : placeholder(pr.title);
+const tags = pr => `<div class="tags">${pr.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+const catName = pr => (CATS.find(c => c[0] === pr.cat) || [, pr.category])[1];
+
+/* project viewer (the screenshot layout) */
+function viewProject() {
+  const pr = list[current];
+  return `<div class="frame" id="frame">
+    <div class="row"><span class="ref">REF: ${esc(pr.ref)}</span><span class="enc">ENCRYPTED: YES</span></div>
+    <h1 class="title">${esc(pr.title)}</h1>
+    ${tags(pr)}
+    <div class="preview click" data-open="${esc(pr.pid)}">
+      ${art(pr)}
+      <span class="lbl">Work Preview</span><span class="mode">PREVIEW_MODE_ACTIVE</span>
+      ${list.length > 1 ? `<button class="nav prev" data-step="-1" aria-label="Previous project">◀</button><button class="nav next" data-step="1" aria-label="Next project">▶</button>` : ""}
+    </div>
+    <p class="desc">${esc(pr.description)}</p>
+    <div class="meta">
+      <div><span>TIMESTAMP:</span><span>${esc(pr.date)}</span></div>
+      <div><span>HASH:</span><span>${esc(pr.hash)}</span></div>
+      <div><span>CLIENT:</span><span>${esc(pr.client)}</span></div>
+      <div><span>STATUS:</span><span class="st">${esc(pr.status)}</span></div>
+    </div>
+    <button class="cta" data-open="${esc(pr.pid)}">INITIATE_FULL_ACCESS_SEQUENCE</button>
+    <div class="count">${list.length > 1 ? `<button class="arrow" data-step="-1" aria-label="Previous project">◀</button>` : ""}
+      <span>FILE <b>${pad(current + 1)}</b> / ${pad(list.length)}</span>
+      ${list.length > 1 ? `<button class="arrow" data-step="1" aria-label="Next project">▶</button>` : ""}</div>
+  </div>`;
+}
+function viewEmpty(name) {
+  return `<div class="frame">
+    <div class="row"><span class="ref">INDEX: ${esc(name)}</span><span class="enc">0 FILES</span></div>
+    <h1 class="title">${esc(name)}</h1>
+    <p class="desc">NO_FILES_YET — new work in this category is being uploaded.</p>
+  </div>`;
+}
+
+/* full project page */
+function viewDetail(pr) {
+  const sib = C.projects.filter(x => x.cat === pr.cat);
+  const i = sib.indexOf(pr);
+  const prev = sib[(i - 1 + sib.length) % sib.length], next = sib[(i + 1) % sib.length];
+  const spec = [["TIMESTAMP", pr.date], ["CLIENT", pr.client], ["CATEGORY", catName(pr)],
+    ["SOFTWARE", (pr.software || []).join(", ")], ["HASH", pr.hash], ["STATUS", pr.status]].filter(r => r[1]);
+  return `<div class="frame detail">
+    <div class="row"><button class="back" data-back="${esc(pr.cat)}">◀ BACK_TO_FILES</button><span class="enc">ACCESS: GRANTED</span></div>
+    <div class="crumb">ROOT / ${esc(catName(pr).toUpperCase())} / REF ${esc(pr.ref)}</div>
+    <h1 class="title">${esc(pr.title)}</h1>
+    ${tags(pr)}
+    ${pr.gallery && pr.gallery.length
+      ? `<div class="gallery">${pr.gallery.map((g, k) => {
+          const src = typeof g === "string" ? g : g.src, note = typeof g === "string" ? "" : g.note;
+          const media = /\.(mp4|webm|mov)$/i.test(src)
+            ? `<video src="${esc(src)}"${g.poster ? ` poster="${esc(g.poster)}"` : ""} controls loop muted playsinline preload="metadata"></video>`
+            : `<img src="${esc(src)}" alt="${esc(note || pr.title)}" loading="lazy">`;
+          return `<figure class="shot">${media}
+            <figcaption><span>FIG_${pad(k + 1)}</span>${note ? ` — ${esc(note)}` : ""}</figcaption>
+            ${g.link ? `<a class="figlink" href="${esc(g.link)}" target="_blank" rel="noopener noreferrer">${esc(g.linkLabel || "OPEN_LINK")} ↗</a>` : ""}</figure>`;
+        }).join("")}</div>`
+      : `<div class="preview">${art(pr)}<span class="lbl">Full Access</span><span class="mode">DECRYPTED</span></div>`}
+    <div class="split">
+      <div><h4>FILE_NOTES</h4><p class="body">${esc(pr.description)}</p></div>
+      <div class="spec"><h4>FILE_DATA</h4>${spec.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
+    </div>
+    ${pr.links && pr.links.length ? `<div class="actions">${pr.links.map(l => `<a class="cta" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
+    ${sib.length > 1 ? `<div class="pager">
+      <button data-goto="${esc(prev.pid)}" data-dir="prev"><small>◀ PREVIOUS FILE</small>${esc(prev.title)}</button>
+      <button data-goto="${esc(next.pid)}" data-dir="next"><small>NEXT FILE ▶</small>${esc(next.title)}</button></div>` : ""}
+  </div>`;
+}
+
+/* folder overlay used when a file opens and closes */
+function folderBox(pr, shut) {
+  const box = document.createElement("div");
+  box.className = "boot" + (shut ? " shut" : "");
+  box.innerHTML = `<div class="inner">
+    <svg viewBox="0 0 84 68" aria-hidden="true">
+      <path d="M6 64 V10 H30 L36 16 H78 V64 Z" fill="#2a0808" stroke="#ff3b30" stroke-width="2"/>
+      <g class="doc">
+        <rect x="15" y="20" width="54" height="40" fill="#050000" stroke="#ff3b30" stroke-width="1.4"/>
+        <path d="M21 27 H55 M21 32 H62 M21 37 H48 M21 42 H58 M21 47 H40 M21 52 H52" stroke="#ff3b30" stroke-width="1.2" opacity=".85"/>
+        <path d="M58 46 h6 v6 h-6 z" fill="none" stroke="#f5a524" stroke-width="1"/>
+        <rect class="scan" x="15" y="20" width="54" height="2" fill="#ff3b30" opacity=".5"/>
+      </g>
+      <g class="lid"><path d="M6 24 H78 V64 H6 Z" fill="#3a0d0d" stroke="#ff3b30" stroke-width="2"/>
+        <path d="M14 34 H40" stroke="#a3261f" stroke-width="2"/></g>
+    </svg>
+    <div class="hd">${shut ? "CLOSING" : "OPENING"}_FILE: ${esc(pr.title.toUpperCase())}</div>
+    <div class="bar"><b></b></div><div class="lines"></div></div>`;
+  return box;
+}
+function typeLines(box, steps) {
+  const lines = box.querySelector(".lines");
+  steps.forEach((t, k) => setTimeout(() => lines.insertAdjacentHTML("beforeend", `<p>&gt; ${esc(t)}</p>`), 100 + k * 240));
+}
+
+/* file-opening animation, then go to the full page */
+let opening = false;
+function openFile(pid) {
+  const pr = C.projects.find(x => x.pid === pid);
+  const frame = $("frame");
+  if (!pr || opening) return;
+  if (reduced || !frame) { location.hash = pid; return; }
+  opening = true;
+  const box = folderBox(pr, false);
+  frame.appendChild(box);
+  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelector(".bar b").style.width = "100%"));
+  typeLines(box, [`LOCATING ${pr.ref}`, `VERIFYING ${pr.hash}`, "DECRYPTING ASSETS", "ACCESS GRANTED"]);
+  setTimeout(() => { opening = false; pending = "open"; location.hash = pid; }, 1250);
+}
+
+/* title scramble: letters flicker through symbols, then settle */
+function scramble(el) {
+  const txt = el.textContent, sym = "!<>-_\\/[]{}=+*^?#01";
+  let f = 0; const total = 12;
+  const t = setInterval(() => {
+    f++;
+    el.textContent = [...txt].map((c, i) => c === " " || i < txt.length * f / total ? c : sym[Math.random() * sym.length | 0]).join("");
+    if (f >= total) { clearInterval(t); el.textContent = txt; }
+  }, 30);
+}
+let pending = null, lastCat = null;
+function render(anim) {
+  const id = location.hash.slice(1);
+  const pr = C.projects.find(x => x.pid === id);
+  let activeCat = null;
+  if (pr) {
+    activeCat = pr.cat;
+    $("view").innerHTML = viewDetail(pr);
+  } else {
+    const cat = CATS.find(c => c[0] === id);
+    list = cat ? C.projects.filter(x => x.cat === id) : C.projects;
+    if (current >= list.length) current = 0;
+    activeCat = cat && id;
+    $("view").innerHTML = list.length ? viewProject() : viewEmpty(cat ? cat[1] : "ARCHIVE");
+  }
+  document.querySelectorAll(".dir a").forEach(a => {
+    a.classList.toggle("on", a.dataset.id === activeCat);
+    if (a.dataset.id === activeCat && activeCat !== lastCat && anim && !reduced) {
+      a.classList.remove("flash"); void a.offsetWidth; a.classList.add("flash");
+    }
+  });
+  lastCat = activeCat;
+  $("view").scrollTop = 0;
+  if (anim && matchMedia("(max-width:1000px)").matches) {
+    const bar = document.querySelector(".main>.col:first-child");
+    const y = $("view").getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0);
+    if (Math.abs(scrollY - y) > 4) scrollTo({ top: y, behavior: reduced ? "auto" : "smooth" });
+    const on = document.querySelector(".dir a.on");
+    if (on) on.scrollIntoView({ block: "nearest", inline: "center", behavior: reduced ? "auto" : "smooth" });
+  }
+  const frame = $("view").firstElementChild;
+  if (!anim || reduced || !frame) return;
+  frame.classList.add({ open: "reveal", cat: "anim-cat", next: "anim-next", prev: "anim-prev",  }[anim]);
+  if (anim === "cat") frame.insertAdjacentHTML("beforeend", '<i class="sweep"></i>');
+  if (anim === "next" || anim === "prev") frame.querySelector(".preview")?.insertAdjacentHTML("beforeend", '<i class="vsweep"></i>');
+  const title = frame.querySelector(".title");
+  if (title && anim !== "open") scramble(title);
+}
+function step(n) {
+  if (list.length < 2 || opening) return;
+  current = (current + n + list.length) % list.length;
+  render(n > 0 ? "next" : "prev");
+}
+function back(cat) {
+  const pr = C.projects.find(x => x.pid === location.hash.slice(1));
+  const sib = C.projects.filter(x => x.cat === cat);
+  current = Math.max(0, sib.indexOf(pr));
+  const go = () => { history.replaceState(null, "", "#" + cat); render(); };
+  const frame = $("view").firstElementChild;
+  if (reduced || !frame || !pr || opening) return go();
+  opening = true;
+  frame.classList.add("unreveal");                 // 1. full page wipes away
+  setTimeout(() => {
+    go();                                          // 2. viewer is drawn underneath…
+    const fr = $("frame");
+    if (!fr) { opening = false; return; }
+    const box = folderBox(pr, true);               // 3. …with the folder on top, closing
+    fr.appendChild(box);
+    requestAnimationFrame(() => requestAnimationFrame(() => box.querySelector(".bar b").style.width = "0%"));
+    typeLines(box, ["ENCRYPTING ASSETS", "FILE SECURED"]);
+    setTimeout(() => box.classList.add("out"), 820);   // 4. folder fades, viewer is revealed
+    setTimeout(() => { box.remove(); opening = false; }, 1050);
+  }, 300);
+}
+
+$("view").addEventListener("click", e => {
+  const s = e.target.closest("[data-step]"); if (s) { e.stopPropagation(); return step(+s.dataset.step); }
+  const o = e.target.closest("[data-open]"); if (o) return openFile(o.dataset.open);
+  const b = e.target.closest("[data-back]"); if (b) return back(b.dataset.back);
+  const g = e.target.closest("[data-goto]"); if (g) { pending = g.dataset.dir; location.hash = g.dataset.goto; }
+});
+document.addEventListener("keydown", e => {
+  const inDetail = location.hash.startsWith("#p-");
+  if (inDetail && e.key === "Escape") { const b = document.querySelector("[data-back]"); if (b) back(b.dataset.back); return; }
+  if (inDetail) return;
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+});
+window.addEventListener("hashchange", () => {
+  const detail = location.hash.startsWith("#p-");
+  if (!detail) current = 0;
+  render(pending || (detail ? "open" : "cat"));
+  pending = null;
+});
+render();
+
+/* live bits: clock, uptime, meters, feed, signal */
+const start = Date.now();
+const bootUptime = 124 * 3600 + 14 * 60 + 2;
+function tick() {
+  const d = new Date();
+  $("clock").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(d.getMilliseconds(), 3)}`;
+  const up = bootUptime + Math.floor((Date.now() - start) / 1000);
+  $("uptime").textContent = `${Math.floor(up / 3600)}:${pad(Math.floor(up / 60) % 60)}:${pad(up % 60)}`;
+  requestAnimationFrame(tick);
+}
+tick();
+
+const feed = [];
+let fi = 0;
+function pushFeed() {
+  const d = new Date();
+  feed.push(`&gt; ${pad(d.getHours())}:${pad(d.getMinutes())} ${esc(C.feed[fi++ % C.feed.length])}`);
+  if (feed.length > 3) feed.shift();
+  $("feed").innerHTML = feed.map(l => `<p>${l}</p>`).join("");
+}
+pushFeed(); pushFeed(); pushFeed();
+
+function wobble() {
+  const cpu = 30 + Math.round(Math.random() * 35), mem = 80 + Math.round(Math.random() * 12);
+  const sig = 70 + Math.round(Math.random() * 25);
+  $("cpu").style.width = cpu + "%"; $("cpuv").textContent = cpu + "%";
+  $("mem").style.width = mem + "%"; $("memv").textContent = mem + "%";
+  $("sig").textContent = sig + "%";
+  $("bars").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(sig / 10) ? "" : "off"}"></i>`).join("");
+}
+wobble();
+setInterval(wobble, 2200);
+setInterval(pushFeed, 3800);
+}
+</script>
+</body>
+</html>
