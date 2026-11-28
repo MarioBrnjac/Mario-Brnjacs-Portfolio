@@ -1,7 +1,5 @@
 # Mario Brnjac's Portfolio
 
-Terminal-style portfolio of games, 3D modelling, VFX/CGI, graphic design and video production work.
-
 **Live site:** https://mariobrnjac.github.io/Mario-Brnjacs-Portfolio/
 
 ## Editing
